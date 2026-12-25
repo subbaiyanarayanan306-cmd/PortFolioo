@@ -1,3 +1,4 @@
+
 import "dotenv/config";
 import express from "express";
 import cors from "cors";
@@ -11,33 +12,34 @@ app.set("trust proxy", 1);
 
 // Allowed frontend domains
 const allowedOrigins = [
-  "https://portfolioo-lime-seven.vercel.app",
   "http://localhost:5173",
+  "https://portfolioo-lime-seven.vercel.app",
+  "https://portfolioo-alu9xo95y-subbaiyanarayanan306-cmds-projects.vercel.app",
 ];
 
-const corsOptions = {
-  origin: allowedOrigins,
-  methods: ["GET", "POST", "PUT", "DELETE", "OPTIONS"],
-  allowedHeaders: ["Content-Type", "Authorization"],
-  optionsSuccessStatus: 204,
-};
-
-// CORS must be before routes and rate limiting
-// app.use(cors(corsOptions));
+// CORS configuration
 app.use(
   cors({
-    origin: [
-      "http://localhost:5173",
-      "https://portfolioo-lime-seven.vercel.app",
-    ],
+    origin: (origin, callback) => {
+      if (!origin || allowedOrigins.includes(origin)) {
+        callback(null, true);
+      } else {
+        callback(new Error("Not allowed by CORS"));
+      }
+    },
     methods: ["GET", "POST", "OPTIONS"],
     allowedHeaders: ["Content-Type", "Authorization"],
-  }),
+    credentials: false,
+  })
 );
 
+// Handle preflight requests
+app.options(/.*/, cors());
+
+// Parse JSON
 app.use(express.json({ limit: "10kb" }));
 
-// Health check
+// Health check routes
 app.get("/", (_req, res) => {
   res.send("Portfolio API is running");
 });
@@ -46,7 +48,7 @@ app.get("/api/health", (_req, res) => {
   res.json({ ok: true });
 });
 
-// Contact API rate limiting
+// Contact API rate limiter
 app.use(
   "/api/contact",
   rateLimit({
@@ -68,6 +70,7 @@ app.use((_req, res) => {
   res.status(404).json({ error: "Not found" });
 });
 
+// Server port
 const PORT = process.env.PORT || 5000;
 
 // MongoDB connection
@@ -75,6 +78,7 @@ mongoose
   .connect(process.env.MONGODB_URI)
   .then(() => {
     console.log("MongoDB connected");
+
     app.listen(PORT, () => {
       console.log(`API running on port ${PORT}`);
     });
