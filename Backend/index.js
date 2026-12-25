@@ -23,7 +23,17 @@ const corsOptions = {
 };
 
 // CORS must be before routes and rate limiting
-app.use(cors(corsOptions));
+// app.use(cors(corsOptions));
+app.use(
+  cors({
+    origin: [
+      "http://localhost:5173",
+      "https://portfolioo-lime-seven.vercel.app",
+    ],
+    methods: ["GET", "POST", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization"],
+  }),
+);
 
 app.use(express.json({ limit: "10kb" }));
 
