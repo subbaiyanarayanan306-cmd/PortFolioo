@@ -15,6 +15,7 @@ const allowedOrigins = [
   "http://localhost:5173",
   "https://portfolioo-lime-seven.vercel.app",
   "https://portfolioo-alu9xo95y-subbaiyanarayanan306-cmds-projects.vercel.app",
+  "https://portfolioo-9k38weie8-subbaiyanarayanan306-cmds-projects.vercel.app"
 ];
 
 // CORS configuration
