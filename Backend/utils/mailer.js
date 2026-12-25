@@ -1,47 +1,32 @@
 
-import nodemailer from "nodemailer";
+import { Resend } from "resend";
 
-const GMAIL_USER = process.env.GMAIL_USER;
-const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD;
-const OWNER = process.env.NOTIFY_EMAIL || GMAIL_USER;
+const resend = new Resend(process.env.RESEND_API_KEY);
 
-if (!GMAIL_USER || !GMAIL_APP_PASSWORD) {
-  console.error("Missing Gmail environment variables!");
-}
+const OWNER = process.env.NOTIFY_EMAIL;
 
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: GMAIL_USER,
-    pass: GMAIL_APP_PASSWORD?.replace(/\s/g, ""),
-  },
-});
-
-export async function verifyMailer() {
-  try {
-    await transporter.verify();
-    console.log("Gmail SMTP connection successful!");
-    return true;
-  } catch (error) {
-    console.error("Gmail SMTP verification failed:", error);
-    return false;
-  }
-}
+const FROM_EMAIL = process.env.FROM_EMAIL;
 
 export async function sendNotification({ name, email, message }) {
-  return transporter.sendMail({
-    from: `"Portfolio Contact" <${GMAIL_USER}>`,
-    to: OWNER,
+  const { data, error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: [OWNER],
     replyTo: email,
     subject: `New portfolio message from ${name}`,
     text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
   });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
 }
 
 export async function sendConfirmation({ name, email, message }) {
-  return transporter.sendMail({
-    from: `"Portfolio Contact" <${GMAIL_USER}>`,
-    to: email,
+  const { data, error } = await resend.emails.send({
+    from: FROM_EMAIL,
+    to: [email],
     replyTo: OWNER,
     subject: "Thanks for reaching out",
     text: `Hi ${name},
@@ -51,4 +36,10 @@ Thank you for your message. I have received it and will reply soon.
 Your message:
 ${message}`,
   });
+
+  if (error) {
+    throw new Error(error.message);
+  }
+
+  return data;
 }
