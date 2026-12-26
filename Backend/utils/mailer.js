@@ -1,27 +1,28 @@
 
 import nodemailer from "nodemailer";
 
+// Render environment variables
+const GMAIL_USER = process.env.GMAIL_USER;
+const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD;
 const OWNER = process.env.NOTIFY_EMAIL;
-const EMAIL_USER = process.env.EMAIL_USER;
-const EMAIL_PASS = process.env.EMAIL_PASS;
 
 // Gmail SMTP transporter
 const transporter = nodemailer.createTransport({
   service: "gmail",
   auth: {
-    user: EMAIL_USER,
-    pass: EMAIL_PASS,
+    user: GMAIL_USER,
+    pass: GMAIL_APP_PASSWORD,
   },
 });
 
 // Send notification to portfolio owner
 export async function sendNotification({ name, email, message }) {
-  if (!OWNER || !EMAIL_USER || !EMAIL_PASS) {
-    throw new Error("Email environment variables are missing");
+  if (!GMAIL_USER || !GMAIL_APP_PASSWORD || !OWNER) {
+    throw new Error("Gmail environment variables are missing");
   }
 
   const info = await transporter.sendMail({
-    from: `Portfolio Contact <${EMAIL_USER}>`,
+    from: `Portfolio Contact <${GMAIL_USER}>`,
     to: OWNER,
     replyTo: email,
     subject: `New portfolio message from ${name}`,
@@ -37,17 +38,17 @@ ${message}
   return info;
 }
 
-// Send confirmation to visitor
+// Send confirmation email to visitor
 export async function sendConfirmation({ name, email, message }) {
-  if (!EMAIL_USER || !EMAIL_PASS) {
-    throw new Error("Email credentials are missing");
+  if (!GMAIL_USER || !GMAIL_APP_PASSWORD || !OWNER) {
+    throw new Error("Gmail environment variables are missing");
   }
 
   const info = await transporter.sendMail({
-    from: `Portfolio Contact <${EMAIL_USER}>`,
+    from: `Portfolio Contact <${GMAIL_USER}>`,
     to: email,
     replyTo: OWNER,
-    subject: "Thanks for contacting me!",
+    subject: "Thank you for contacting me!",
     text: `
 Hi ${name},
 
