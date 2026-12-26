@@ -1,68 +1,63 @@
 
 import nodemailer from "nodemailer";
 
-// Render environment variables
-const GMAIL_USER = process.env.GMAIL_USER;
-const GMAIL_APP_PASSWORD = process.env.GMAIL_APP_PASSWORD;
-const OWNER = process.env.NOTIFY_EMAIL;
+function getTransporter() {
+  const user = process.env.GMAIL_USER?.trim();
+  const password = process.env.GMAIL_APP_PASSWORD?.replace(/\s/g, "");
+  const owner = process.env.NOTIFY_EMAIL?.trim();
 
-// Gmail SMTP transporter
-const transporter = nodemailer.createTransport({
-  service: "gmail",
-  auth: {
-    user: GMAIL_USER,
-    pass: GMAIL_APP_PASSWORD,
-  },
-});
+  const missing = [];
 
-// Send notification to portfolio owner
-export async function sendNotification({ name, email, message }) {
-  if (!GMAIL_USER || !GMAIL_APP_PASSWORD || !OWNER) {
-    throw new Error("Gmail environment variables are missing");
+  if (!user) missing.push("GMAIL_USER");
+  if (!password) missing.push("GMAIL_APP_PASSWORD");
+  if (!owner) missing.push("NOTIFY_EMAIL");
+
+  if (missing.length) {
+    console.error("Missing email variables:", missing);
+    throw new Error(`Missing: ${missing.join(", ")}`);
   }
 
-  const info = await transporter.sendMail({
-    from: `Portfolio Contact <${GMAIL_USER}>`,
-    to: OWNER,
-    replyTo: email,
-    subject: `New portfolio message from ${name}`,
-    text: `
-Name: ${name}
-Email: ${email}
-
-Message:
-${message}
-    `,
-  });
-
-  return info;
+  return {
+    owner,
+    transporter: nodemailer.createTransport({
+      service: "gmail",
+      auth: {
+        user,
+        pass: password,
+      },
+    }),
+  };
 }
 
-// Send confirmation email to visitor
-export async function sendConfirmation({ name, email, message }) {
-  if (!GMAIL_USER || !GMAIL_APP_PASSWORD || !OWNER) {
-    throw new Error("Gmail environment variables are missing");
-  }
+export async function sendNotification({ name, email, message }) {
+  const { owner, transporter } = getTransporter();
 
-  const info = await transporter.sendMail({
-    from: `Portfolio Contact <${GMAIL_USER}>`,
+  return await transporter.sendMail({
+    from: `Portfolio Contact <${process.env.GMAIL_USER.trim()}>`,
+    to: owner,
+    replyTo: email,
+    subject: `New portfolio message from ${name}`,
+    text: `Name: ${name}\nEmail: ${email}\n\nMessage:\n${message}`,
+  });
+}
+
+export async function sendConfirmation({ name, email, message }) {
+  const { owner, transporter } = getTransporter();
+
+  return await transporter.sendMail({
+    from: `Portfolio Contact <${process.env.GMAIL_USER.trim()}>`,
     to: email,
-    replyTo: OWNER,
+    replyTo: owner,
     subject: "Thank you for contacting me!",
-    text: `
-Hi ${name},
+    text: `Hi ${name},
 
 Thank you for contacting me.
-
-I have received your message and will get back to you soon.
+I have received your message and will reply soon.
 
 Your message:
 ${message}
 
 Best Regards,
-Portfolio Owner
-    `,
+Portfolio Owner`,
   });
-
-  return info;
 }
