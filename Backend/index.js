@@ -38,8 +38,7 @@ app.use(cors(corsOptions));
 // Handle preflight requests
 app.options(/.*/, cors(corsOptions));
 
-// Handle preflight requests
-app.options(/.*/, cors());
+
 
 // Parse JSON
 app.use(express.json({ limit: "10kb" }));
