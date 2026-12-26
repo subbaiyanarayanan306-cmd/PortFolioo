@@ -1,52 +1,67 @@
 
-import { Resend } from "resend";
-
-const resend = new Resend(process.env.RESEND_API_KEY);
+import nodemailer from "nodemailer";
 
 const OWNER = process.env.NOTIFY_EMAIL;
-const FROM_EMAIL = process.env.FROM_EMAIL;
+const EMAIL_USER = process.env.EMAIL_USER;
+const EMAIL_PASS = process.env.EMAIL_PASS;
 
+// Gmail SMTP transporter
+const transporter = nodemailer.createTransport({
+  service: "gmail",
+  auth: {
+    user: EMAIL_USER,
+    pass: EMAIL_PASS,
+  },
+});
+
+// Send notification to portfolio owner
 export async function sendNotification({ name, email, message }) {
-  if (!FROM_EMAIL) {
-    throw new Error("FROM_EMAIL is missing in Render Environment");
+  if (!OWNER || !EMAIL_USER || !EMAIL_PASS) {
+    throw new Error("Email environment variables are missing");
   }
 
-  if (!OWNER) {
-    throw new Error("NOTIFY_EMAIL is missing in Render Environment");
-  }
-
-  const { data, error } = await resend.emails.send({
-    from: FROM_EMAIL,
-    to: [OWNER],
+  const info = await transporter.sendMail({
+    from: `Portfolio Contact <${EMAIL_USER}>`,
+    to: OWNER,
     replyTo: email,
     subject: `New portfolio message from ${name}`,
-    text: `Name: ${name}\nEmail: ${email}\n\n${message}`,
+    text: `
+Name: ${name}
+Email: ${email}
+
+Message:
+${message}
+    `,
   });
 
-  if (error) {
-    throw new Error(error.message);
-  }
-
-  return data;
+  return info;
 }
 
+// Send confirmation to visitor
 export async function sendConfirmation({ name, email, message }) {
-  const { data, error } = await resend.emails.send({
-    from: FROM_EMAIL,
-    to: [email],
-    replyTo: OWNER,
-    subject: "Thanks for reaching out",
-    text: `Hi ${name},
-
-Thank you for your message. I have received your message and will reply soon.
-
-Your message:
-${message}`,
-  });
-
-  if (error) {
-    throw new Error(error.message);
+  if (!EMAIL_USER || !EMAIL_PASS) {
+    throw new Error("Email credentials are missing");
   }
 
-  return data;
+  const info = await transporter.sendMail({
+    from: `Portfolio Contact <${EMAIL_USER}>`,
+    to: email,
+    replyTo: OWNER,
+    subject: "Thanks for contacting me!",
+    text: `
+Hi ${name},
+
+Thank you for contacting me.
+
+I have received your message and will get back to you soon.
+
+Your message:
+${message}
+
+Best Regards,
+Portfolio Owner
+    `,
+  });
+
+  return info;
 }
