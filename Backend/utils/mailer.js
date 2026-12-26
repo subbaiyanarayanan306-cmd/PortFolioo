@@ -61,3 +61,9 @@ Best Regards,
 Portfolio Owner`,
   });
 }
+
+console.log("GMAIL ENV STATUS:", {
+  GMAIL_USER: Boolean(process.env.GMAIL_USER),
+  GMAIL_APP_PASSWORD: Boolean(process.env.GMAIL_APP_PASSWORD),
+  NOTIFY_EMAIL: Boolean(process.env.NOTIFY_EMAIL),
+});
